@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: gazprom
+      POSTGRES_USER: gazprom
+      POSTGRES_PASSWORD: gazprom
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gazprom -d gazprom"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      APP_DB_URL: jdbc:postgresql://postgres:5432/gazprom
+      APP_DB_USER: gazprom
+      APP_DB_PASSWORD: gazprom
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  scheduler:
+    build: .
+    command: ["scheduler"]
+    environment:
+      APP_DB_URL: jdbc:postgresql://postgres:5432/gazprom
+      APP_DB_USER: gazprom
+      APP_DB_PASSWORD: gazprom
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - scheduler
+
+volumes:
+  postgres-data:
